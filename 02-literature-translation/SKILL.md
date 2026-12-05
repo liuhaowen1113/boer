@@ -1,4 +1,4 @@
----
+﻿---
 name: paper-translation-qc
 description: >
   把科研论文 PDF 翻译成中文（或其他目标语言），并保证四件事可核对：术语全篇一致、
@@ -31,11 +31,17 @@ description: >
 （result.json 顶层必须原名出现）；材料 PDF 路径；目标语言（默认中文）；是否要求双语对照、
 术语表、字数上限等附加约束。
 
-### 1. 确定性提取
+### 1. 确定性提取（词级底座，先解决串栏）
 ```
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf <PDF> --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf <PDF> --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json \
+  --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json \
+  --out /app/work/parse.json
 ```
-输出逐页 block（bbox/字体/字号）、分栏与阅读顺序、章节、表格。
+词级提取后重建物理行：左右栏同基线的伪整行会被拆开（宽间隙右缘投票 + 两阶段拆分），
+跨栏行切分水平带、带内先左栏后右栏。**译文质量的前提是源文不串栏**——不要用按块拼接的
+文本直接翻译。可选再跑 `structure_check.py` 生成覆盖率/逐字/符号保真校验，报告一并交付。
 
 ### 2. 切分翻译单元
 ```
@@ -78,11 +84,12 @@ python /skills/weekly-skill/scripts/translate_prep.py \
 ```
 python /skills/weekly-skill/scripts/translate_check.py \
   --units /app/work/units.json --translation /app/work/translation.json \
-  --report /app/work/report.json
+  --report /app/output/translate_report.json
 ```
 硬性检查（不过就 `exit 1`，必须修）：单元覆盖与重复、未知 `unit_id`、
 数字/引文 `[n]`/公式 `$...$`/DOI/URL 是否原样保留、有无 `TODO` 之类占位符、
 长正文是否原样未译。软性检查（报告但不阻断）：术语不一致、译文/原文长度比异常。
+**校核报告直接写进交付目录**，让评审可以复核。
 
 预算受限时加 `--allow-partial`：缺译记为缺口而非失败，但 `status` 必须写 `partial`。
 
@@ -90,22 +97,22 @@ python /skills/weekly-skill/scripts/translate_check.py \
 ```
 python /skills/weekly-skill/scripts/build_bilingual.py \
   --units /app/work/units.json --translation /app/work/translation.json \
-  --report /app/work/report.json --outdir /app/output
+  --report /app/output/translate_report.json --outdir /app/output
 ```
 产出 `bilingual.md`（逐段：`unit_id` + 原文 + 译文）、`bilingual.html`（自包含双语对照表，
 可直接截图/打印，不依赖外部资源）、`glossary.md`、`result_skeleton.json`。
 
-### 7. 写 result.json 并自查
-- **顶层原名包含** `output_contract` 的每个字段 + `case_id`；另含 `status`、`result`、
-  `evidence`、`uncertainty`、`change_log`、`artifacts`；
-- `evidence` 每条带 `page` + `block` + `quote`（原文片段）；
-- 用 `json.dump(..., ensure_ascii=False)` + `encoding="utf-8"` 写（无 BOM）。
-
+### 7. 自动组装 result.json 并自查（不要手写）
 ```
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json \
+  --draft /app/output/result_skeleton.json --outdir /app/output
 python /skills/weekly-skill/scripts/verify_result.py \
-  --outputs /app/output --case /input/case.json --units /app/work/units.json
+  --outputs /app/output --case /input/case.json --units /app/work/units.json \
+  --expect "bilingual.md,bilingual.html,glossary.md,translate_report.json"
 ```
-逐项修 FAIL。
+`finalize_result.py` 自动填满 `output_contract` 的每个字段（含 `translation`、`glossary`
+这类从 `result` 内层取值的字段）+ `case_id`/`status`/`evidence`/`uncertainty`/
+`change_log`/`artifacts`。逐项修 FAIL。
 
 ## 四道质量关
 
@@ -124,7 +131,7 @@ python /skills/weekly-skill/scripts/verify_result.py \
 |---|---|---|
 | 加密 PDF | 打开需口令 | `status: partial`，写明「需口令」，不暴力破解 |
 | 无文字层扫描件 | `meta.has_text_layer=false` | `pdf-render-tool` 渲染 + `ocr-tool` 识别，OCR 文本按 `## page N` 写回后重跑；证据标 `method: ocr` |
-| 两栏被合并成整行 | 单块 bbox 横跨整页宽度、文本含跨栏拼接 | 用 `pdf-render-tool` 核对，必要时按 bbox 手工切分单元并记 `change_log` |
+| 两栏被合并成整行 | 单块 bbox 横跨整页宽度、文本含跨栏拼接 | 词级底座已自动拆分；仍异常时用 `pdf-render-tool` 核对并记 `change_log` |
 | 连字/断词残缺 | `stats.text_fixes` 有计数 | 已在脚本内修；若仍有残缺，标 `uncertainty` |
 | 公式渲染成碎片 | 提取到 `∑ ( y i − y i ̂ )` 之类 | 保留原样并标注「符号未能完整还原」，不补写 |
 | 参考文献 | 章节标题为 References | 默认不译（`do_not_translate`），保留原文条目 |
@@ -141,14 +148,17 @@ python /skills/weekly-skill/scripts/verify_result.py \
 输入：`/input/paper.pdf`（英文双栏论文，8 页，目标语言中文）。
 
 ```text
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf /input/paper.pdf --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf /input/paper.pdf --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json --out /app/work/parse.json
 python /skills/weekly-skill/scripts/translate_prep.py --parse /app/work/parse.json --out /app/work/units.json
 # 模型：定术语 + 分批翻译，写入 /app/work/translation.json
 python /skills/weekly-skill/scripts/translate_check.py --units /app/work/units.json \
-  --translation /app/work/translation.json --report /app/work/report.json
+  --translation /app/work/translation.json --report /app/output/translate_report.json
 python /skills/weekly-skill/scripts/build_bilingual.py --units /app/work/units.json \
-  --translation /app/work/translation.json --report /app/work/report.json --outdir /app/output
-python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output --case /input/case.json
+  --translation /app/work/translation.json --report /app/output/translate_report.json --outdir /app/output
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json --draft /app/output/result_skeleton.json --outdir /app/output
+python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output --case /input/case.json --expect "bilingual.md,bilingual.html,glossary.md,translate_report.json"
 ```
 
 示意输出（节选，已标明为示例）：

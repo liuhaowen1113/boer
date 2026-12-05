@@ -54,6 +54,9 @@ def main():
     ap.add_argument("--outputs", required=True)
     ap.add_argument("--case", default=None)
     ap.add_argument("--units", default=None)
+    ap.add_argument("--expect", default="",
+                    help="comma-separated deliverable filenames this skill must "
+                         "produce under --outputs, e.g. notes.md,index.json")
     args = ap.parse_args()
 
     checks = []
@@ -120,7 +123,7 @@ def main():
                 if isinstance(p, str) and (p.startswith("/") or os.sep in p):
                     check(f"artifact '{key}' exists", os.path.exists(p), p, hard=True)
 
-    for name in ("bilingual.md", "bilingual.html", "glossary.md"):
+    for name in [x.strip() for x in args.expect.split(",") if x.strip()]:
         p = os.path.join(out, name)
         check(f"deliverable {name}", os.path.exists(p), p, hard=False)
 
