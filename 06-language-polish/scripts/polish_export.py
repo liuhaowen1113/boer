@@ -133,7 +133,8 @@ def main():
 
     # ---- result skeleton ---------------------------------------------------
     evidence = [{"ref": e.get("id"), "before": e.get("before", "")[:180],
-                 "after": e.get("after", "")[:180], "type": e.get("type", "")}
+                 "after": e.get("after", "")[:180], "type": e.get("type", ""),
+                 "page": 1, "quote": e.get("before", "")[:180]}
                 for e in entries]
     skeleton = {
         "status": report["status"],

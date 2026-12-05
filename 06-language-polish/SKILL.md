@@ -43,7 +43,15 @@ python /skills/weekly-skill/scripts/polish_audit.py --text /app/work/draft.md \
 - `sentences`：编号句子——改动登记以句为单位。
 
 ### 2. 改写（模型的主要工作）
-输出 `/app/work/polished.md`（纯正文，不含说明），并写 `/app/work/changes.json`：
+输出 `/app/work/polished.md`（纯正文，不含说明），然后**用脚本生成变更登记**：
+```
+python /skills/weekly-skill/scripts/polish_diff.py --source /app/work/draft.md \
+  --polished /app/work/polished.md --audit /app/work/audit.json \
+  --out /app/work/changes.json --genre abstract
+```
+`polish_diff.py` 逐句对齐真实差异，自动登记 before/after/type/reason（含具体替换词对），
+"改动必须登记、登记必须真实"由构造保证。模型只需审订 reason 是否准确表达了修改意图。
+登记结构：
 
 ```json
 {
@@ -71,7 +79,7 @@ python /skills/weekly-skill/scripts/polish_audit.py --text /app/work/draft.md \
 ```
 python /skills/weekly-skill/scripts/polish_verify.py --source /app/work/draft.md \
   --polished /app/work/polished.md --audit /app/work/audit.json \
-  --changes /app/work/changes.json --report /app/work/report.json
+  --changes /app/work/changes.json --report /app/output/polish_report.json
 ```
 硬性（不过就 `exit 1`）：
 - 数值/单位、引用、图表指向、否定、量词的多重集必须一致（丢一个、加一个都判失败）；
@@ -83,27 +91,27 @@ python /skills/weekly-skill/scripts/polish_verify.py --source /app/work/draft.md
 
 软性提示：原稿被标出的问题仍有残留、篇幅比偏离、句数大幅减少、术语仍不统一。
 
-### 4. 导出
+### 4. 导出并自动组装 result.json
 ```
 python /skills/weekly-skill/scripts/polish_export.py --source /app/work/draft.md \
   --polished /app/work/polished.md --audit /app/work/audit.json \
-  --changes /app/work/changes.json --report /app/work/report.json \
+  --changes /app/work/changes.json --report /app/output/polish_report.json \
   --outdir /app/output --title "<稿件标题>"
 ```
 产出 `polished.md`（正文 + 修改清单表）、`changes.csv`（可并入审稿台账）、
 `terminology.md`（缩写与术语口径）、`compare.md`（逐句对照与相似度）。
 
-### 5. 写 result.json 并自查
-- 顶层原名包含 `output_contract` 每个字段 + `case_id`；另含 `status`/`result`/`evidence`/
-  `uncertainty`/`change_log`/`artifacts`；
-- `evidence` 用 `before`/`after`/`type` 三字段（润色任务的"证据"是改动本身，不是页码）；
-- `json.dump(..., ensure_ascii=False)` + `encoding="utf-8"`（无 BOM）。
-
+### 5. 自动组装 result.json 并自查（不要手写）
 ```
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json \
+  --draft /app/output/result_skeleton.json --outdir /app/output
 python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
-  --case /input/case.json --expect "polished.md,changes.csv,compare.md" \
+  --case /input/case.json --expect "polished.md,changes.csv,compare.md,polish_report.json" \
   --evidence-mode text
 ```
+`finalize_result.py` 自动填满契约字段（`polished_text`/`changes` 取自导出结果）
++ `case_id`/`status`/`evidence`/`uncertainty`/`change_log`/`artifacts`。
+`evidence` 用 `before`/`after`/`type`/`quote`（润色任务的"证据"是改动本身）。
 
 ## 四道质量关
 
@@ -142,10 +150,10 @@ python /skills/weekly-skill/scripts/polish_audit.py --text /app/work/draft.md \
 # 模型：改写成 /app/work/polished.md，并登记 /app/work/changes.json
 python /skills/weekly-skill/scripts/polish_verify.py --source /app/work/draft.md \
   --polished /app/work/polished.md --audit /app/work/audit.json \
-  --changes /app/work/changes.json --report /app/work/report.json
+  --changes /app/work/changes.json --report /app/output/polish_report.json
 python /skills/weekly-skill/scripts/polish_export.py --source /app/work/draft.md \
   --polished /app/work/polished.md --audit /app/work/audit.json \
-  --changes /app/work/changes.json --report /app/work/report.json --outdir /app/output
+  --changes /app/work/changes.json --report /app/output/polish_report.json --outdir /app/output
 python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
   --case /input/case.json --expect "polished.md,changes.csv,compare.md" --evidence-mode text
 ```
