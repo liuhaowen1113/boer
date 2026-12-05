@@ -1,4 +1,4 @@
----
+﻿---
 name: nanopublication-builder
 description: >
   把论文里的结论拆成单一可判断真假的断言，为每条断言绑定最小证据片段与原文位置，
@@ -28,7 +28,9 @@ description: >
 
 ### 1. 确定性提取
 ```
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf <PDF> --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf <PDF> --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json --out /app/work/parse.json
 ```
 
 ### 2. 拆断言（粒度是本任务的核心）
@@ -43,7 +45,15 @@ python /skills/weekly-skill/scripts/np_prep.py --parse /app/work/parse.json --ou
 （`0.87 for the GNN and 0.85 for BERT` → 两条）都会拆开；条件短语在系动词或并列处截断，
 避免把测量值当条件。
 
-### 3. 建 nanopublication（写 `/app/work/nanopubs.json`）
+### 3. 自动初稿 + 审订（写 `/app/work/nanopubs.json`）
+```
+python /skills/weekly-skill/scripts/np_draft.py --seed /app/work/np_seed.json \
+  --parse /app/work/parse.json --out /app/work/nanopubs.json
+```
+`np_draft.py` 只对**主宾由原句词形确定**的候选生成断言（better_than / reports_value /
+uses_method / trained_on / evaluated_on / limits），其余进 `pending_review` 并注明理由——
+不确定的关系不编造。模型职责：审订断言、把 `pending_review` 中确实可判定的补齐、
+保持 `pending_review` 不进入断言集。结构如下：
 
 ```json
 {
@@ -94,7 +104,7 @@ python /skills/weekly-skill/scripts/np_render.py --nanopubs /app/work/nanopubs.j
 ```
 python /skills/weekly-skill/scripts/np_check.py --nanopubs /app/work/nanopubs.json \
   --parse /app/work/parse.json --trig /app/output/nanopubs.trig \
-  --report /app/work/np_report.json
+  --report /app/output/np_report.json
 ```
 两层：
 - 文档层（硬）：三图齐全、provenance 五字段、pubinfo 三字段、证据逐字可回查、对象不再捆复合发现、
@@ -103,7 +113,13 @@ python /skills/weekly-skill/scripts/np_check.py --nanopubs /app/work/nanopubs.js
   **重算哈希等于文件里写的标识**、TriG 语句行可被解析。
 软性：断言数少于证据跨句数（可能拆得不够细）、`related_to` 这类未定关系、原文有限定但未记录条件。
 
-### 6. 写 result.json 并自查
+### 6. 自动组装 result.json 并自查
+```
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json \
+  --draft /app/output/result_draft.json --outdir /app/output
+```
+（`result_draft.json` 由模型依据 `nanopubs.json` 与 `np_report.json` 生成：`result` 内含
+`nanopublications` 与 `pending_review`，`evidence` 为各断言证据的汇总；契约字段由 finalize 自动填满。）
 - 顶层原名包含 `output_contract` 每个字段 + `case_id`；另含 `status`/`result`/`evidence`/
   `uncertainty`/`change_log`/`artifacts`；
 - `json.dump(..., ensure_ascii=False)` + `encoding="utf-8"`（无 BOM）。
@@ -146,9 +162,12 @@ python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
 ## 最小调用示例（示意，非正式案例结果）
 
 ```text
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf /input/paper.pdf --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf /input/paper.pdf --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json --out /app/work/parse.json
 python /skills/weekly-skill/scripts/np_prep.py --parse /app/work/parse.json --out /app/work/np_seed.json
-# 模型：依据候选与原文建 /app/work/nanopubs.json
+python /skills/weekly-skill/scripts/np_draft.py --seed /app/work/np_seed.json --parse /app/work/parse.json --out /app/work/nanopubs.json
+# 模型：审订断言与 pending_review
 python /skills/weekly-skill/scripts/np_render.py --nanopubs /app/work/nanopubs.json \
   --parse /app/work/parse.json --outdir /app/output
 python /skills/weekly-skill/scripts/np_check.py --nanopubs /app/work/nanopubs.json \
