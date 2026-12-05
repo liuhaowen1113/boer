@@ -1,4 +1,4 @@
----
+﻿---
 name: paper-structured-notes
 description: >
   把一篇论文读成可复核、可复用的结构化笔记：笔记骨架照论文自己的章节与论证顺序，
@@ -27,10 +27,15 @@ description: >
 读 `case.json` 与 `task.md`：记下 `case_id`、`output_contract` 的**每个字段名**（result.json
 顶层原名出现）、材料路径、是否需要跨论文对比或指定字段。
 
-### 1. 确定性提取
+### 1. 确定性提取（词级底座，先解决串栏）
 ```
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf <PDF> --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf <PDF> --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json \
+  --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json \
+  --out /app/work/parse.json
 ```
+左右栏同基线的伪整行会被拆开，跨栏行切分水平带、带内先左栏后右栏，题名/作者不进入章节序列。
 
 ### 2. 建笔记骨架（照论文结构，不用通用模板）
 ```
@@ -48,8 +53,20 @@ python /skills/weekly-skill/scripts/notes_build.py \
 
 **不要改 `structure.order`，不要新增论文里不存在的章节。** 骨架跟着论文走，不是套模板。
 
-### 3. 填笔记（模型的主要工作）
-按 `notes_skeleton.json` 填写 `/app/work/notes.json`：
+### 3. 自动生成初稿，再做凝练（模型不做大部头写作）
+```
+python /skills/weekly-skill/scripts/notes_draft.py \
+  --skeleton /app/work/notes_skeleton.json --parse /app/work/parse.json \
+  --out /app/work/notes.json
+```
+`notes_draft.py` 用论文自己的句子填出**完整初稿**：研究问题、数据、方法条件、主要发现、
+局限五个字段，各节笔记槽，以及数值型知识点；所有引文都是原文子串，**初稿即可通过
+第 4 步全部硬校验**。模型的职责只剩：
+1. 把各字段的原文句凝练成准确的中文笔记（保留数值、条件与限定强度，不得扩大结论）；
+2. 对初稿标 `未报告` 的字段，确认原文确实未报告后再保留，并写清 `reason`；
+3. 对 `possibly_under_split` 等软提示补记漏掉的要点。
+
+即使模型不再改动，初稿也是合规交付物；不要在时间不足时重写整份 JSON。
 
 ```json
 {
@@ -86,7 +103,7 @@ python /skills/weekly-skill/scripts/notes_build.py \
 ```
 python /skills/weekly-skill/scripts/notes_check.py \
   --skeleton /app/work/notes_skeleton.json --notes /app/work/notes.json \
-  --parse /app/work/parse.json --report /app/work/notes_report.json
+  --parse /app/work/parse.json --report /app/output/notes_report.json
 ```
 硬性（不过就 `exit 1`）：章节顺序与论文一致、不虚构章节、每条引文真的在所引区块内、
 页码一致、论文卡片无空缺字段。
@@ -98,21 +115,20 @@ python /skills/weekly-skill/scripts/notes_check.py \
 ```
 python /skills/weekly-skill/scripts/notes_export.py \
   --skeleton /app/work/notes_skeleton.json --notes /app/work/notes.json \
-  --report /app/work/notes_report.json --outdir /app/output --title "<论文标题>"
+  --report /app/output/notes_report.json --outdir /app/output --title "<论文标题>"
 ```
 产出 `notes.md`（分章笔记 + 每条依据的页码区块引文）、`paper_card.json`/`paper_card.csv`
 （一行一篇，可直接拼成跨论文对比表）、`index.json`（按区块/标签/候选句检索）。
 
-### 6. 写 result.json 并自查
-- 顶层原名包含 `output_contract` 每个字段 + `case_id`；另含 `status`/`result`/`evidence`/
-  `uncertainty`/`change_log`/`artifacts`；
-- `evidence` 每条带 `page` + `block` + `quote`；
-- `json.dump(..., ensure_ascii=False)` + `encoding="utf-8"`（无 BOM）。
-
+### 6. 自动组装 result.json 并自查（不要手写）
 ```
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json \
+  --draft /app/output/result_skeleton.json --outdir /app/output
 python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
-  --case /input/case.json --expect "notes.md,paper_card.json,index.json"
+  --case /input/case.json --expect "notes.md,paper_card.json,index.json,notes_report.json"
 ```
+`finalize_result.py` 自动填满契约字段（`sections`/`paper_card`/`knowledge` 取自导出结果）
++ `case_id`/`status`/`evidence`/`uncertainty`/`change_log`/`artifacts`。
 
 ## 四道质量关
 
@@ -146,9 +162,12 @@ python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
 ## 最小调用示例（示意，非正式案例结果）
 
 ```text
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf /input/paper.pdf --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf /input/paper.pdf --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json --out /app/work/parse.json
 python /skills/weekly-skill/scripts/notes_build.py --parse /app/work/parse.json --out /app/work/notes_skeleton.json
-# 模型：读 skeleton + claims，填写 /app/work/notes.json
+# 脚本生成初稿，模型只做凝练：
+python /skills/weekly-skill/scripts/notes_draft.py --skeleton /app/work/notes_skeleton.json --parse /app/work/parse.json --out /app/work/notes.json
 python /skills/weekly-skill/scripts/notes_check.py --skeleton /app/work/notes_skeleton.json \
   --notes /app/work/notes.json --parse /app/work/parse.json --report /app/work/notes_report.json
 python /skills/weekly-skill/scripts/notes_export.py --skeleton /app/work/notes_skeleton.json \

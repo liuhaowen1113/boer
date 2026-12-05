@@ -143,8 +143,10 @@ def main():
     skeleton = {
         "status": report["status"],
         "result": {
-            "sections": sk["structure"]["sections"],
+            "sections": notes.get("sections", []),
+            "section_structure": sk["structure"]["sections"],
             "paper_card": {k: (card.get(k) or {}).get("text", "") for k in CARD_FIELDS},
+            "knowledge": notes.get("knowledge", []),
             "notes_md": os.path.join(args.outdir, "notes.md"),
             "index_json": os.path.join(args.outdir, "index.json"),
             "audit": {"status": report["status"],

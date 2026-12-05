@@ -77,6 +77,8 @@ def heading_kind(title):
 
 
 def build(parse):
+    meta = parse.get("document_meta") or {}
+    skip_headings = {meta.get("title_element"), meta.get("authors_element")}
     blocks = {}
     for page in parse.get("pages", []):
         for b in page.get("blocks", []):
@@ -94,7 +96,7 @@ def build(parse):
             text = normalize((b.get("text") or "").strip())
             if not text:
                 continue
-            if b.get("type") == "heading":
+            if b.get("type") == "heading" and bid not in skip_headings:
                 m = NUM_HEAD.match(text)
                 number = m.group(1) if m else ""
                 title = m.group(2) if m else text
