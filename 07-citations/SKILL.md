@@ -1,4 +1,4 @@
----
+﻿---
 name: citation-manager
 description: >
   管理学术稿件中的引用：把正文标记定位到它真正支撑的那句话，核对每条标记与文末条目
@@ -40,7 +40,7 @@ python /skills/weekly-skill/scripts/cite_parse.py --manuscript /app/work/draft.m
 ### 2. 校核（必须 status=ok）
 ```
 python /skills/weekly-skill/scripts/cite_check.py --parsed /app/work/cite_parsed.json \
-  --report /app/work/cite_report.json --style ieee
+  --report /app/output/cite_report.json --style ieee
 ```
 硬性（不过就 `exit 1`）：
 - `unresolved_key`：正文有、文献表无；
@@ -65,13 +65,17 @@ python /skills/weekly-skill/scripts/cite_check.py --parsed /app/work/cite_parsed
 ### 4. 输出规范化文献表
 ```
 python /skills/weekly-skill/scripts/cite_format.py --parsed /app/work/cite_parsed.json \
-  --report /app/work/cite_report.json --style ieee --outdir /app/output \
+  --report /app/output/cite_report.json --style ieee --outdir /app/output \
   --title "<稿件标题>"
 ```
 产出 `references.md`（按样式编号的文献表）、`references.bib`（归一化 Bibcode）、
 `citation_map.csv`（标记 → 条目 → 列表序号 → 所在句）、`merge_log.md`（合并依据）。
 
-### 5. 写 result.json 并自查
+### 5. 自动组装 result.json 并自查（不要手写）
+```
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json \
+  --draft /app/output/result_skeleton.json --outdir /app/output
+```
 - 顶层原名包含 `output_contract` 每个字段 + `case_id`；另含 `status`/`result`/`evidence`/
   `uncertainty`/`change_log`/`artifacts`；
 - `evidence` 用 `sid`/`marker`/`keys`/`sentence`（引用任务的证据是"标记落在哪句"）；
@@ -120,9 +124,9 @@ python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
 python /skills/weekly-skill/scripts/cite_parse.py --manuscript /app/work/draft.md \
   --bib /app/work/refs.bib --out /app/work/cite_parsed.json
 python /skills/weekly-skill/scripts/cite_check.py --parsed /app/work/cite_parsed.json \
-  --report /app/work/cite_report.json --style ieee
+  --report /app/output/cite_report.json --style ieee
 python /skills/weekly-skill/scripts/cite_format.py --parsed /app/work/cite_parsed.json \
-  --report /app/work/cite_report.json --style ieee --outdir /app/output
+  --report /app/output/cite_report.json --style ieee --outdir /app/output
 python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
   --case /input/case.json --expect "references.md,references.bib,citation_map.csv" \
   --evidence-mode citation

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Render a checked bibliography into a target style, keeping the numbering that
 the text uses.
 
@@ -214,7 +214,8 @@ def main():
         f.write("\n".join(ml))
 
     evidence = [{"ref": s["sid"], "marker": s["surface"], "keys": s["keys"],
-                 "sentence": (s.get("sentence") or "")[:180]} for s in spans]
+                 "sentence": (s.get("sentence") or "")[:180],
+                 "page": 1, "quote": (s.get("sentence") or s["surface"])[:180]} for s in spans]
     skeleton = {
         "status": report["status"],
         "result": {"style": args.style, "references": order,
