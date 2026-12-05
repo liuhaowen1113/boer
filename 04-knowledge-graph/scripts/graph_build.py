@@ -50,7 +50,9 @@ SUPPORT = re.compile(r"\b(?:support\w*|consistent with|in line with|agree\w* wit
 CONTRA = re.compile(r"\b(?:contradict\w*|inconsistent with|conflict\w*|"
                     r"opposite to|however|whereas|but)\b", re.I)
 LIMIT = re.compile(r"\b(?:limitation\w*|only|remains? unclear|future work|"
-                   r"cannot|do not|does not|failed to|synthetic|small sample)\b", re.I)
+                   r"cannot|do not|does not|failed to|synthetic|small sample|"
+                   r"may not|might not|not transfer|generaliz\w*|"
+                   r"single (?:dataset|domain|task|corpus))\b", re.I)
 CITE = re.compile(r"\[([0-9]+(?:[-,–]\s*[0-9]+)*)\]")
 YEAR = re.compile(r"\b(19|20)\d{2}\b")
 DOI = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Za-z0-9]+\b")

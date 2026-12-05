@@ -1,4 +1,4 @@
----
+﻿---
 name: paper-knowledge-graph
 description: >
   从论文抽取科研实体（方法、数据集、指标、结论、局限、被引作品）与有证据支持的关系，
@@ -29,7 +29,9 @@ description: >
 
 ### 1. 确定性提取
 ```
-python /skills/weekly-skill/scripts/parse_pdf.py --pdf <PDF> --out /app/work/parse.json
+python /skills/weekly-skill/scripts/pdf_words.py --pdf <PDF> --out /app/work/words.json
+python /skills/weekly-skill/scripts/structure_build.py --words /app/work/words.json --out /app/work/document.json
+python /skills/weekly-skill/scripts/structure_to_parse.py --doc /app/work/document.json --out /app/work/parse.json
 ```
 
 ### 2. 抽取候选实体、别名与证据池
@@ -50,7 +52,20 @@ python /skills/weekly-skill/scripts/graph_build.py \
 
 候选只是**线索**，不是图。图由模型依据 `claim_pool` 里的原句建立。
 
-### 3. 建图（写 `/app/work/graph.json`）
+### 3. 自动组装初稿，再修剪（模型不做大部头写作）
+```
+python /skills/weekly-skill/scripts/graph_draft.py \
+  --seed /app/work/graph_seed.json --parse /app/work/parse.json \
+  --out /app/work/graph.json
+```
+`graph_draft.py` 直接产出**可通过全部硬校验的初稿**：候选实体成节点（缩写按
+`merge_into` 并入全称节点的 `aliases`）、证据跨度成边（只有句内词形能同时确定主宾语
+才建边，否则不建）、并自动生成 3 条带证据的查询。模型的职责：
+1. 删除弱边/错边（尤其 `cooccurrence` 级别与主宾语顺序可疑的比较边）；
+2. 把查询的答案改写成通顺中文，保留数值与 `undetermined`（如未报告显著性）；
+3. 对孤立节点与未使用候选给出保留或删除的理由。
+
+`graph.json` 结构如下（初稿已按此生成，供修改时参考）：
 
 ```json
 {
@@ -89,7 +104,7 @@ python /skills/weekly-skill/scripts/graph_build.py \
 ```
 python /skills/weekly-skill/scripts/graph_check.py --graph /app/work/graph.json \
   --seed /app/work/graph_seed.json --parse /app/work/parse.json \
-  --report /app/work/graph_report.json
+  --report /app/output/graph_report.json
 ```
 硬性（不过就 `exit 1`）：schema 完整性、边端点存在、无自环、无重复 id、每条证据的
 页码与引文可回查、关系类型合法且方向不冲突、无重复标签、别名不与别的节点标签撞车、
@@ -98,22 +113,22 @@ python /skills/weekly-skill/scripts/graph_check.py --graph /app/work/graph.json 
 ### 5. 导出可读图谱
 ```
 python /skills/weekly-skill/scripts/graph_export.py --graph /app/work/graph.json \
-  --seed /app/work/graph_seed.json --report /app/work/graph_report.json \
+  --seed /app/work/graph_seed.json --report /app/output/graph_report.json \
   --outdir /app/output --title "<论文标题>"
 ```
 产出 `graph.json`（含审计）、`graph.mmd`（Mermaid，GitHub 直接渲染）、`nodes.csv`/
 `edges.csv`（可并入更大图谱）、`queries.md`（查询 + 支撑证据 + 无法确定项）。
 
-### 6. 写 result.json 并自查
-- 顶层原名包含 `output_contract` 每个字段 + `case_id`；另含 `status`/`result`/`evidence`/
-  `uncertainty`/`change_log`/`artifacts`；
-- `unresolved`/`undetermined` 要写清"未报告"与"无法判断"两类；
-- `json.dump(..., ensure_ascii=False)` + `encoding="utf-8"`（无 BOM）。
-
+### 6. 自动组装 result.json 并自查（不要手写）
 ```
+python /skills/weekly-skill/scripts/finalize_result.py --case /input/case.json \
+  --draft /app/output/result_skeleton.json --outdir /app/output
 python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
-  --case /input/case.json --expect "graph.json,graph.mmd,nodes.csv,edges.csv,queries.md"
+  --case /input/case.json --expect "graph.json,graph.mmd,nodes.csv,edges.csv,queries.md,graph_report.json"
 ```
+`finalize_result.py` 自动填满契约字段（`nodes`/`edges`/`queries` 取自导出结果）
++ `case_id`/`status`/`evidence`/`uncertainty`/`change_log`/`artifacts`；
+`unresolved`/`undetermined` 要写清"未报告"与"无法判断"两类。
 
 ## 四道质量关
 
