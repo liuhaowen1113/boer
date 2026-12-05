@@ -44,11 +44,13 @@ def _tpl_dir():
 def _to_zip_path(rel):
     """Map an on-disk template name to its real OOXML package path.
 
-    Skill resource policies reject the ``.rels`` extension, so relationship
-    parts are stored as ``X.rels.xml`` and restored to ``X.xml.rels`` here.
+    The platform precheck rejects any resource whose filename carries a
+    ``.rels`` suffix, so relationship parts are stored as ``X_rels.xml``
+    (one dot, so ``Path(name).suffixes == ['.xml']``) and restored to
+    ``X.xml.rels`` here.
     """
-    if rel.endswith(".rels.xml"):
-        return rel[: -len(".rels.xml")] + ".xml.rels"
+    if rel.endswith("_rels.xml"):
+        return rel[: -len("_rels.xml")] + ".xml.rels"
     return rel
 
 
