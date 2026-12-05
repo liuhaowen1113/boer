@@ -41,6 +41,17 @@ def _tpl_dir():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
 
+def _to_zip_path(rel):
+    """Map an on-disk template name to its real OOXML package path.
+
+    Skill resource policies reject the ``.rels`` extension, so relationship
+    parts are stored as ``X.rels.xml`` and restored to ``X.xml.rels`` here.
+    """
+    if rel.endswith(".rels.xml"):
+        return rel[: -len(".rels.xml")] + ".xml.rels"
+    return rel
+
+
 def _iter_templates():
     """Yield (zip_path, abs_path) for every static template file."""
     base = _tpl_dir()
@@ -48,12 +59,7 @@ def _iter_templates():
         for fn in files:
             abs_path = os.path.join(root, fn)
             rel = os.path.relpath(abs_path, base).replace(os.sep, "/")
-            yield rel, abs_path
-
-
-def _read(name):
-    with open(os.path.join(_tpl_dir(), name), "rb") as f:
-        return f.read()
+            yield _to_zip_path(rel), abs_path
 
 
 def _content_type_for(zip_path):
