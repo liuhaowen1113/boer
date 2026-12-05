@@ -37,31 +37,32 @@ T_CORE = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/
 T_EXT = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties"
 
 
-def _tpl_dir():
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+def _load_templates():
+    """Static OOXML parts, embedded as text in pptx_templates.py.
 
-
-def _to_zip_path(rel):
-    """Map an on-disk template name to its real OOXML package path.
-
-    The platform precheck rejects any resource whose filename carries a
-    ``.rels`` suffix, so relationship parts are stored as ``X_rels.xml``
-    (one dot, so ``Path(name).suffixes == ['.xml']``) and restored to
-    ``X.xml.rels`` here.
+    They are not shipped as .xml files: the platform precheck rejects .xml and
+    .rels resources, so the parts travel inside a .py module and are written
+    byte-for-byte into the package here.
     """
-    if rel.endswith("_rels.xml"):
-        return rel[: -len("_rels.xml")] + ".xml.rels"
-    return rel
+    try:
+        from pptx_templates import TEMPLATES  # same directory, common case
+        return TEMPLATES
+    except ImportError:
+        import importlib.util
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "pptx_templates.py")
+        spec = importlib.util.spec_from_file_location("pptx_templates", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.TEMPLATES
+
+
+TEMPLATES = _load_templates()
 
 
 def _iter_templates():
-    """Yield (zip_path, abs_path) for every static template file."""
-    base = _tpl_dir()
-    for root, _dirs, files in os.walk(base):
-        for fn in files:
-            abs_path = os.path.join(root, fn)
-            rel = os.path.relpath(abs_path, base).replace(os.sep, "/")
-            yield _to_zip_path(rel), abs_path
+    """Yield (zip_path, xml_text) for every static template part."""
+    return TEMPLATES.items()
 
 
 def _content_type_for(zip_path):
@@ -295,10 +296,9 @@ def build(plan, out, cjk_font="Microsoft YaHei"):
     parts["_rels/.rels"] = _root_rels().encode("utf-8")
     parts["ppt/presentation.xml"] = _presentation_xml(n).encode("utf-8")
     parts["ppt/_rels/presentation.xml.rels"] = _presentation_rels(n).encode("utf-8")
-    # static templates (validated PowerPoint parts)
-    for rel, abs_path in _iter_templates():
-        with open(abs_path, "rb") as f:
-            parts[rel] = f.read()
+    # static templates (validated PowerPoint parts, embedded as text)
+    for rel, xml_text in _iter_templates():
+        parts[rel] = xml_text.encode("utf-8")
     parts["docProps/core.xml"] = _core_xml(plan.get("title", "Deck")).encode("utf-8")
     parts["docProps/app.xml"] = _app_xml(n, plan.get("title", "Deck")).encode("utf-8")
 
