@@ -1,2 +1,2 @@
-﻿https://github.com/liuhaowen1113/boer/tree/main/04-knowledge-graph
+https://github.com/liuhaowen1113/boer/tree/main/04-knowledge-graph
 SKILL.md

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Adapt document.json (word-level structure rebuild) to the parse.json shape
 used by the downstream skills (translation, notes, graph, nanopublication).
 

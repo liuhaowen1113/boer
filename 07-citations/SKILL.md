@@ -1,4 +1,4 @@
-﻿---
+---
 name: citation-manager
 description: >
   管理学术稿件中的引用：把正文标记定位到它真正支撑的那句话，核对每条标记与文末条目

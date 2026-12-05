@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Build a structured-reading skeleton that follows the paper's own structure.
 
 Consumes parse.json and emits notes_skeleton.json:

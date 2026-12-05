@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Rebuild document structure from word-level extraction.
 
 Pipeline (all deterministic, no model calls):

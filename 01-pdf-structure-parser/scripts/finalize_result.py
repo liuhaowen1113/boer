@@ -48,6 +48,11 @@ def main():
     res = dict(draft)
     res["case_id"] = case.get("case_id") or case.get("id") or "unknown-case"
     res.setdefault("status", "partial")
+    # contract vocabulary: ok from internal reports maps to success
+    res["status"] = {"ok": "success", "partial": "partial",
+                     "failed": "failed"}.get(res["status"], res["status"])
+    if res["status"] not in ("success", "partial", "failed"):
+        res["status"] = "partial"
     res.setdefault("evidence", [])
     res.setdefault("uncertainty", [])
     res.setdefault("change_log", [])
@@ -63,8 +68,15 @@ def main():
 
     # fill every contract field that the draft did not already provide
     filled, missing = [], []
+    inner = res.get("result") if isinstance(res.get("result"), dict) else {}
     for field in contract_fields(case):
         if field in res and res[field] not in (None, "", [], {}):
+            continue
+        if field in inner and inner[field] not in (None, "", [], {}):
+            # e.g. output_contract asks for "translation" and the draft carries
+            # it under result.translation
+            res[field] = inner[field]
+            filled.append(field)
             continue
         key = field.lower()
         if any(k in key for k in ("evidence", "source", "anchor", "citation")):

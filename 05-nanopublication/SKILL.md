@@ -1,4 +1,4 @@
-﻿---
+---
 name: nanopublication-builder
 description: >
   把论文里的结论拆成单一可判断真假的断言，为每条断言绑定最小证据片段与原文位置，

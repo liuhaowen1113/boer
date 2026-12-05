@@ -1,4 +1,4 @@
-﻿---
+---
 name: paper-structured-notes
 description: >
   把一篇论文读成可复核、可复用的结构化笔记：笔记骨架照论文自己的章节与论证顺序，

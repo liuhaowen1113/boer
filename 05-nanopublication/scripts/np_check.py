@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Check nanopublications for granularity, evidence alignment and traceability.
 
 Two layers are checked.

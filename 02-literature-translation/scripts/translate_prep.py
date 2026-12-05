@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Build translation work units, a glossary, and a protected-token inventory.
 
 Consumes parse.json (from parse_pdf.py) and emits units.json: paragraph-level

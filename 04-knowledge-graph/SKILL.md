@@ -1,4 +1,4 @@
-﻿---
+---
 name: paper-knowledge-graph
 description: >
   从论文抽取科研实体（方法、数据集、指标、结论、局限、被引作品）与有证据支持的关系，

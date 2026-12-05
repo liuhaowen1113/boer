@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Check that citations hang on the right claim, number cleanly, merge cleanly
 and point at real records.
 

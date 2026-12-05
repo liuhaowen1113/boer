@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Contract self-check for /app/output before finishing a case.
 
 Verifies, in order of severity:

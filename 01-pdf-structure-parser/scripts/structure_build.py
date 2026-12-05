@@ -162,7 +162,7 @@ def gutter_votes(lines, page_w):
     for x in xs:
         buckets[round(x / 10)] = buckets.get(round(x / 10), 0) + 1
     best = max(buckets, key=buckets.get)
-    if buckets[best] < 3:
+    if buckets[best] < 2:
         return None
     sel = [x for x in xs if round(x / 10) == best]
     return median(sel)
@@ -452,7 +452,8 @@ def build(words_doc):
         words = p["words"]
         lines, columns, gutter, pre_tables = page_layout[pno]
         stats["pages"].append({"page": pno, "columns": columns,
-                               "gutter": round(gutter, 1), "lines": len(lines)})
+                               "gutter": round(gutter, 1), "lines": len(lines),
+                               "width": pw, "height": ph})
         ordered = build_bands(lines, columns, gutter, pw)
 
         claimed = set()
@@ -655,9 +656,11 @@ def extract_metadata(elements):
     title_idx = next((i for i, e in enumerate(elements) if e["id"] == title_id), None)
     if title_idx is not None:
         for e in elements[title_idx + 1:]:
-            if e["page"] != 1 or e["type"] == "heading":
+            if e["page"] != 1:
                 break
-            if e["type"] == "paragraph" and len(e["text"]) < 300 \
+            if e["type"] == "heading" and SECTION_NAMES.match(e["text"]):
+                break
+            if e["type"] in ("paragraph", "heading") and len(e["text"]) < 300 \
                     and re.search(r"@|\b(and|,)\b", e["text"]):
                 meta["authors"] = e["text"]
                 meta["authors_element"] = e["id"]

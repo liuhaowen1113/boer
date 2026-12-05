@@ -1,4 +1,4 @@
-﻿---
+---
 name: paper-translation-qc
 description: >
   把科研论文 PDF 翻译成中文（或其他目标语言），并保证四件事可核对：术语全篇一致、

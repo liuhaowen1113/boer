@@ -1,2 +1,2 @@
-﻿https://github.com/liuhaowen1113/boer/tree/main/06-language-polish
+https://github.com/liuhaowen1113/boer/tree/main/06-language-polish
 SKILL.md
