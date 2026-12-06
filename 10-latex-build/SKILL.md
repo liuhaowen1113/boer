@@ -11,6 +11,17 @@ description: >
 
 交付物是**可继续编辑的 .tex 源码 + 可复核的构建记录**，不是一段不可编译的片段或截图。
 
+## 单命令执行（推荐）
+
+```
+python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
+```
+
+自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
+全流程由脚本完成，模型只需审阅校验报告与不确定性项。
+`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
+下方分步流程供需要人工干预时使用。
+
 ## 环境事实
 
 - 输入 `/input/case.json` 与 `/input/task.md`；材料通常为 .tex 工程（可能含 .cls/.sty/.bib）。

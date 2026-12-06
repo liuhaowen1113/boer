@@ -13,6 +13,17 @@ description: >
 从一篇论文建出**可验证的图**：每个节点、每条边都带原文锚点；关系类型与方向受固定
 词表约束；别名与全称由脚本给出合并指向；交付前用真实查询证明"查得到、回得去"。
 
+## 单命令执行（推荐）
+
+```
+python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
+```
+
+自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
+全流程由脚本完成，模型只需审阅校验报告与不确定性项。
+`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
+下方分步流程供需要人工干预时使用。
+
 ## 环境事实（不可猜测）
 
 - 输入：`/input/case.json`（含 `case_id`、材料路径、`output_contract`、主题范围等约束）

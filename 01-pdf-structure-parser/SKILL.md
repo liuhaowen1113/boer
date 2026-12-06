@@ -13,6 +13,17 @@ description: >
 **脚本完成全部主结果，模型只做复核与异常处置。** 解析产物不是"一段像全文的文本"，
 而是带锚点的元素序列 + 全文 Markdown + 表格结构 + 机器校验报告。
 
+## 单命令执行（推荐）
+
+```
+python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
+```
+
+自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
+全流程由脚本完成，模型只需审阅校验报告与不确定性项。
+`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
+下方分步流程供需要人工干预时使用。
+
 ## 环境事实（不可猜测）
 
 - 输入：`/input/case.json`（含 `case_id`、PDF 路径、`output_contract`）与 `/input/task.md`；
@@ -106,7 +117,10 @@ python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output \
 图题注、脚注、页眉页脚、断字、参考文献。
 实测：词覆盖 100%、逐字一致 30/30、符号零丢失、表格 3×3 单元格正确、章节 5 级、
 阅读顺序左栏→右栏正确；篡改文本/删元素/重复计词三类缺陷均被校验捕获。
-方法细节与已知边界见 `references/layout-method.md`。
+边界夹具：三栏（给出 third-column 不确定性，不静默并栏）、纯图扫描件（status=partial，
+标注需 OCR）、跨页表格（分别成表并注明可能为续表）。
+方法细节与已知边界见 `references/layout-method.md`，交付核对与真实失败模式见
+`references/runbook.md`。
 
 ## 最小调用示例（示意，非正式案例结果）
 

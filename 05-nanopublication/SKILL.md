@@ -12,6 +12,17 @@ description: >
 一段结论 → 若干条**各自可判断真假**的断言；每条断言 → **最小充分证据片段**＋页码区块；
 每条记录 → 完整的"论文—作者—年份—版本—许可"链路；导出 → 下游程序可直接解析的三图结构。
 
+## 单命令执行（推荐）
+
+```
+python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
+```
+
+自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
+全流程由脚本完成，模型只需审阅校验报告与不确定性项。
+`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
+下方分步流程供需要人工干预时使用。
+
 ## 环境事实（不可猜测）
 
 - 输入：`/input/case.json`（含 `case_id`、材料路径、`output_contract`）与 `/input/task.md`；

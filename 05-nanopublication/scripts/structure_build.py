@@ -395,6 +395,25 @@ def try_table(lines, caption_line, page, table_id):
 # --------------------------------------------------------------------------
 # main build
 # --------------------------------------------------------------------------
+def third_column_vote(lines, page_w, chosen, skip_ids=frozenset()):
+    """A second strong gutter vote away from the chosen one indicates three
+    columns; we flag it instead of silently folding the third column in.
+    Table rows are excluded: their cell gaps are not column gutters."""
+    buckets = {}
+    for l in lines:
+        if l.get("orig_id") in skip_ids:
+            continue
+        ws = l["words"]
+        for prev, w in zip(ws, ws[1:]):
+            gap = w["x0"] - prev["x1"]
+            if gap > 15 and 0.20 * page_w < w["x0"] < 0.90 * page_w:
+                if chosen is not None and abs(w["x0"] - chosen) < 20:
+                    continue
+                buckets[int(w["x0"] // 10)] = buckets.get(int(w["x0"] // 10), 0) + 1
+    strong = {b: n for b, n in buckets.items() if n >= 2}
+    return (min(strong, key=strong.get) * 10 + 5) if strong else None
+
+
 def build(words_doc):
     elements = []
     tables = []
@@ -453,7 +472,8 @@ def build(words_doc):
         lines, columns, gutter, pre_tables = page_layout[pno]
         stats["pages"].append({"page": pno, "columns": columns,
                                "gutter": round(gutter, 1), "lines": len(lines),
-                               "width": pw, "height": ph})
+                               "width": pw, "height": ph,
+                               "possible_third_column": third_column_vote(lines, pw, right_edge, skip_rows) is not None})
         ordered = build_bands(lines, columns, gutter, pw)
 
         claimed = set()
@@ -624,6 +644,37 @@ def build(words_doc):
     # metadata from page 1
     meta = extract_metadata(elements)
 
+    # honest degradation: record what this parse could not establish
+    uncertainties = []
+    total_words = sum(len(p["words"]) for p in words_doc["pages"])
+    for p in words_doc["pages"]:
+        if not p["words"]:
+            uncertainties.append({"target": f"page {p['page']}",
+                                  "reason": "该页无文字层（扫描件或纯图），未识别，需 OCR",
+                                  "confidence": "high"})
+    for sp in stats["pages"]:
+        if sp.get("possible_third_column"):
+            uncertainties.append({"target": f"page {sp['page']}",
+                                  "reason": "检测到第三个栏缘投票，版式可能为三栏；"
+                                            "第三栏内容可能并入右栏，阅读顺序需人工复核",
+                                  "confidence": "medium"})
+    cap_pages = {}
+    for t in tables:
+        m = re.match(r"^(table|表)\s*(\d+)", (t.get("caption") or ""), re.I)
+        if m:
+            cap_pages.setdefault(m.group(2), set()).add(t["page"])
+    for num, pgs in cap_pages.items():
+        if len(pgs) > 1:
+            uncertainties.append({"target": f"Table {num}",
+                                  "reason": f"同一表号出现在第 {sorted(pgs)} 页，"
+                                            "可能为跨页续表，已分别成表，需人工确认是否合并",
+                                  "confidence": "medium"})
+    status = "ok"
+    if total_words == 0 or uncertainties and total_words == 0:
+        status = "partial"
+    elif any(u["reason"].startswith("该页无文字层") for u in uncertainties):
+        status = "partial"
+
     return {
         "meta": {**words_doc["meta"], "body_line_height": stats["body_line_height"],
                  "dehyphenations": dehyphenations},
@@ -633,10 +684,11 @@ def build(words_doc):
         "tables": tables,
         "equations": equations,
         "gaps": gaps,
+        "uncertainty": uncertainties,
         "lines_text": {pno: {l["line_id"]: l["text"] for l in lines}
                        for pno, (lines, _c, _g, _t) in page_layout.items()},
         "layout_stats": stats,
-        "status": "ok",
+        "status": status,
     }
 
 
@@ -656,9 +708,11 @@ def extract_metadata(elements):
     title_idx = next((i for i, e in enumerate(elements) if e["id"] == title_id), None)
     if title_idx is not None:
         for e in elements[title_idx + 1:]:
-            if e["page"] != 1 or e["type"] == "heading":
+            if e["page"] != 1:
                 break
-            if e["type"] == "paragraph" and len(e["text"]) < 300 \
+            if e["type"] == "heading" and SECTION_NAMES.match(e["text"]):
+                break
+            if e["type"] in ("paragraph", "heading") and len(e["text"]) < 300 \
                     and re.search(r"@|\b(and|,)\b", e["text"]):
                 meta["authors"] = e["text"]
                 meta["authors_element"] = e["id"]

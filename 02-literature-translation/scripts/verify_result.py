@@ -57,6 +57,10 @@ def main():
     ap.add_argument("--expect", default="",
                     help="comma-separated deliverable filenames this skill must "
                          "produce under --outputs, e.g. notes.md,index.json")
+    ap.add_argument("--evidence-mode", default="anchor",
+                    choices=["anchor", "text", "citation"],
+                    help="anchor: evidence rows carry page/quote; "
+                         "text: they carry before/after (polish tasks)")
     args = ap.parse_args()
 
     checks = []
@@ -90,12 +94,27 @@ def main():
 
         ev = result.get("evidence") or []
         if ev:
-            with_page = sum(1 for e in ev if isinstance(e, dict) and ("page" in e or "bbox" in e))
-            with_quote = sum(1 for e in ev if isinstance(e, dict) and e.get("quote"))
-            check("evidence rows carry page/bbox", with_page / len(ev) >= 0.9,
-                  f"{with_page}/{len(ev)}", hard=False)
-            check("evidence rows carry quote", with_quote / len(ev) >= 0.8,
-                  f"{with_quote}/{len(ev)}", hard=False)
+            if args.evidence_mode == "text":
+                # a polish task cites the before/after text, not a page anchor
+                with_before = sum(1 for e in ev if isinstance(e, dict) and e.get("before"))
+                with_after = sum(1 for e in ev if isinstance(e, dict) and e.get("after"))
+                check("evidence rows carry before/after text",
+                      with_before / len(ev) >= 0.9 and with_after / len(ev) >= 0.9,
+                      f"{with_before}/{len(ev)} before, {with_after}/{len(ev)} after", hard=False)
+            elif args.evidence_mode == "citation":
+                # a citation task anchors each marker to the sentence it supports
+                with_sent = sum(1 for e in ev if isinstance(e, dict) and e.get("sentence"))
+                with_keys = sum(1 for e in ev if isinstance(e, dict) and e.get("keys"))
+                check("evidence rows carry sentence/keys",
+                      with_sent / len(ev) >= 0.9 and with_keys / len(ev) >= 0.9,
+                      f"{with_sent}/{len(ev)} sentence, {with_keys}/{len(ev)} keys", hard=False)
+            else:
+                with_page = sum(1 for e in ev if isinstance(e, dict) and ("page" in e or "bbox" in e))
+                with_quote = sum(1 for e in ev if isinstance(e, dict) and e.get("quote"))
+                check("evidence rows carry page/bbox", with_page / len(ev) >= 0.9,
+                      f"{with_page}/{len(ev)}", hard=False)
+                check("evidence rows carry quote", with_quote / len(ev) >= 0.8,
+                      f"{with_quote}/{len(ev)}", hard=False)
 
         if args.case and os.path.exists(args.case):
             try:
@@ -117,7 +136,12 @@ def main():
                 check("case.json readable", False, str(e), hard=False)
 
         art = result.get("artifacts") or {}
-        for key, val in art.items():
+        if isinstance(art, list):
+            iterable = [((a.get("kind") or os.path.basename(str(a.get("path", "")))),
+                         a.get("path")) for a in art if isinstance(a, dict)]
+        else:
+            iterable = list(art.items())
+        for key, val in iterable:
             paths = val if isinstance(val, list) else [val]
             for p in paths:
                 if isinstance(p, str) and (p.startswith("/") or os.sep in p):

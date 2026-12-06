@@ -218,8 +218,15 @@ def main():
                  "page": 1, "quote": (s.get("sentence") or s["surface"])[:180]} for s in spans]
     skeleton = {
         "status": report["status"],
-        "result": {"style": args.style, "references": order,
+        # contract-facing fields are written at the top level with their final
+        # content, so result.json never depends on generic field-name mapping
+        "references": lines,
+        "citations": numbered,
+        "reference_list": lines,
+        "citation_order": order,
+        "result": {"style": args.style, "references": lines,
                    "reference_list": lines,
+                   "citation_order": order,
                    "numbering": numbered,
                    "audit": {"status": report["status"],
                              "markers": report["citations"]["markers"],

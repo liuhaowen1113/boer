@@ -161,7 +161,7 @@ def main():
         if el["type"] == "paragraph":
             evidence.append({"element": el["id"], "page": el["page"],
                              "bbox": el["bbox"], "quote": (el.get("text") or "")[:180]})
-    uncertainty = []
+    uncertainty = list(doc.get("uncertainty") or [])
     if doc["gaps"]:
         uncertainty.append({"target": "未归类词",
                             "reason": f"{len(doc['gaps'])} 个词未能归入任何元素，坐标见 document.md 附录",
@@ -175,8 +175,9 @@ def main():
             uncertainty.append({"target": f"表格 {t['id']} 的合并单元格",
                                 "reason": "行宽不一致，合并关系不能仅凭文字几何判定",
                                 "confidence": "high"})
+    status = "success" if report["status"] == "ok" and doc.get("status") == "ok" else "partial"
     draft = {
-        "status": "success" if report["status"] == "ok" else "partial",
+        "status": status,
         "document": {
             "title": dm.get("title"), "authors": dm.get("authors"),
             "pages": doc["meta"].get("pages"),

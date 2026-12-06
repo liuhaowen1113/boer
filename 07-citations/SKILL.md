@@ -13,6 +13,17 @@ description: >
 四件事：**挂得对**（标记落在支撑它的句子上）、**编得顺**（编号连续且与列表同步）、
 **收得净**（重复条目合并并说明依据）、**对得上**（标记与条目一一对应、字段完整）。
 
+## 单命令执行（推荐）
+
+```
+python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
+```
+
+自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
+全流程由脚本完成，模型只需审阅校验报告与不确定性项。
+`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
+下方分步流程供需要人工干预时使用。
+
 ## 环境事实（不可猜测）
 
 - 输入：`/input/case.json`（含 `case_id`、稿件路径、目标样式等）与 `/input/task.md`；
