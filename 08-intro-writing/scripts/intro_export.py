@@ -55,6 +55,23 @@ def main():
               encoding="utf-8", newline="\n") as f:
         f.write("\n".join(cmap) + "\n")
 
+    # sources actually used, in citation order, restricted to provided material
+    seen = []
+    for e in evidence:
+        if e["ref"] not in seen:
+            seen.append(e["ref"])
+    lines = ["# 本稿实际使用的来源（仅素材内）", "",
+             "| 编号 | 文献条目 | 年份 |", "|---|---|---|"]
+    for key in seen:
+        r = refs.get(key, {})
+        lines.append(f"| {key} | {(r.get('raw') or '未在材料中找到该条目')[:150]} | "
+                     f"{r.get('year') or '?'} |")
+    lines += ["", f"共 {len(seen)} 条。未在成稿中引用的素材条目不列入；"
+                  "无法核实的来源不列入。"]
+    with open(os.path.join(args.outdir, "sources_used.md"), "w",
+              encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
     # contribution-evidence table
     rows = ["# 贡献-证据对照", "",
             "| 贡献条目 | 材料中的对应证据句 | 绑定状态 |", "|---|---|---|"]

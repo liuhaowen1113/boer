@@ -176,3 +176,11 @@ python /skills/weekly-skill/scripts/verify_result.py --outputs /app/output --cas
 ```
 
 > 上例为接口示意，不冒充任何正式案例答案。
+
+## 占位符语义（译文中必须区分）
+
+- `〔待补:…〕`：该段尚未翻译，进入待办；
+- `〔未译:…〕`：脚本生成的占位，需模型补译；
+- `〔存疑:…〕`：已译但不确信，需人工复核。
+
+三类不得混用。只有覆盖率 1.0 且无硬校验失败时才允许 `status=success`；否则 `partial` 并在 uncertainty 写明缺口。任何异常都先导出已译部分，不得零产出。
