@@ -13,17 +13,6 @@ description: >
 **可检索的知识点索引**、以及一份**回链校验报告**——每条笔记的引文都在脚本里
 逐字核对过是否真的出现在所引区块中。
 
-## 单命令执行（推荐）
-
-```
-python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
-```
-
-自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
-全流程由脚本完成，模型只需审阅校验报告与不确定性项。
-`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
-下方分步流程供需要人工干预时使用。
-
 ## 环境事实（不可猜测）
 
 - 输入：`/input/case.json`（含 `case_id`、材料路径、`output_contract`、是否要求对比等约束）

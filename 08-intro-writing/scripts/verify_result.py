@@ -136,12 +136,7 @@ def main():
                 check("case.json readable", False, str(e), hard=False)
 
         art = result.get("artifacts") or {}
-        if isinstance(art, list):
-            iterable = [((a.get("kind") or os.path.basename(str(a.get("path", "")))),
-                         a.get("path")) for a in art if isinstance(a, dict)]
-        else:
-            iterable = list(art.items())
-        for key, val in iterable:
+        for key, val in art.items():
             paths = val if isinstance(val, list) else [val]
             for p in paths:
                 if isinstance(p, str) and (p.startswith("/") or os.sep in p):

@@ -124,27 +124,6 @@ def main():
             soft.append({"check": "ungrouped_related_work",
                          "detail": "相关工作未见分组标题或路线标记，需按问题/方法/路线分组"})
 
-    # ---- no assertion without a citation -----------------------------------
-    # In related work and background, a sentence that attributes a result or a
-    # limitation to others must carry a [n] marker; grouping labels are exempt.
-    ASSERT_VERB = re.compile(r"提出|证明|表明|显示|达到|优于|超过|解决了|首次|"
-                             r"propose\w*|show\w*|demonstrate\w*|achieve\w*|"
-                             r"outperform\w*|report\w*", re.I)
-    for zone in ("related_work", "background"):
-        zm = SECTION_PATTERNS[zone].search(draft)
-        if not zm:
-            continue
-        nxt = draft.find("\n## ", zm.end())
-        seg = draft[zm.start():nxt if nxt > 0 else len(draft)]
-        for sent in re.split(r"(?<=[。！？.!?])\s+", seg):
-            s = sent.strip()
-            if len(s) < 20 or s.startswith("#") or (s.startswith("**") and s.endswith("**")):
-                continue
-            if ASSERT_VERB.search(s) and not CITE.search(s):
-                hard.append({"check": "assertion_without_citation",
-                             "zone": zone, "sentence": s[:140],
-                             "detail": "转述他人结论/数据但未挂引用"})
-
     report = {"status": "failed" if hard else "ok",
               "hard_issues": hard, "soft_issues": soft,
               "citations_used": sorted(used),

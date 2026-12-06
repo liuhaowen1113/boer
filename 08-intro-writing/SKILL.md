@@ -13,17 +13,6 @@ description: >
 脚本负责"事实从哪来、写得对不对"，模型负责"怎么写得好"。**成稿中的每个数字、每条引用、
 每条贡献都能回指材料**，这是本 Skill 与通用写作的根本区别。
 
-## 单命令执行（推荐）
-
-```
-python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
-```
-
-自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
-模型内容：引言成稿写到工作目录 `introduction.md` 后重跑同一命令；缺省时交付四段骨架并标 partial。
-`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
-下方分步流程供需要人工干预时使用。
-
 ## 环境事实
 
 - 输入 `/input/case.json`（`case_id`、材料路径、`output_contract`）与 `/input/task.md`；

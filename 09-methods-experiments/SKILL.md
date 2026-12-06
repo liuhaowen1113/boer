@@ -13,17 +13,6 @@ description: >
 核心原则：**每个参数都有 file:line 来源，每个指标都能对回日志，每个缺口都被点名。**
 脚本做挖掘与校验，模型做组织与行文，不为段落顺畅补任何数值。
 
-## 单命令执行（推荐）
-
-```
-python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
-```
-
-自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
-模型内容：六要素成稿写到工作目录 `chapter.md` 后重跑同一命令；缺省时交付要素骨架并标 partial。
-`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
-下方分步流程供需要人工干预时使用。
-
 ## 环境事实
 
 - 输入 `/input/case.json` 与 `/input/task.md`；材料可能是目录（配置/日志/代码/笔记混合）。

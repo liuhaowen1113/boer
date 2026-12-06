@@ -15,17 +15,6 @@ description: >
 本 Skill 的重心不在"译得多漂亮"，而在**译得住**：机器可查的项目（数字、公式、
 引文、术语、段落覆盖）全部由脚本判定，模型只负责语言本身。
 
-## 单命令执行（推荐）
-
-```
-python <skill_root>/scripts/run.py all --case /input/case.json --outdir /app/output
-```
-
-自动完成全部步骤；任一步失败都会记录并继续，**result.json 一定落盘**。
-模型内容：分批译文写到工作目录 `translation.json` 后重跑同一命令；缺省时以骨架+缺口清单交付 partial。
-`python <skill_root>/scripts/run.py selftest` 做无材料冒烟与降级验证。
-下方分步流程供需要人工干预时使用。
-
 ## 环境事实（不可猜测）
 
 - 输入：`/input/case.json`（含 `case_id`、材料路径、`output_contract`、目标语言等约束）
